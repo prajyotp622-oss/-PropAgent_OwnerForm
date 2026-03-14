@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PropAgent — Owner Property Registration</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0D1B2A;
+    --navy-mid: #1A2E45;
+    --navy-light: #243B55;
+    --gold: #C9A84C;
+    --gold-light: #E8C97A;
+    --gold-pale: #FBF4E3;
+    --cream: #FAF8F3;
+    --text: #1A1A2E;
+    --text-muted: #6B7280;
+    --border: #E2D9C8;
+    --error: #DC2626;
+    --success: #16A34A;
+    --white: #FFFFFF;
+    --step-active: var(--gold);
+    --step-done: var(--success);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--navy);
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(201,168,76,0.15) 0%, transparent 70%);
+  }
+  .header-inner {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 36px 24px 28px;
+    position: relative;
+    z-index: 1;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .brand-icon {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--gold), var(--gold-light));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+  .brand-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: 0.5px;
+  }
+  .brand-name span { color: var(--gold); }
+  .header h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 32px;
+    font-weight: 600;
+    color: var(--white);
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+  .header p {
+    color: rgba(255,255,255,0.6);
+    font-size: 14px;
+    font-weight: 300;
+  }
+  .confidential-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(220,38,38,0.2);
+    border: 1px solid rgba(220,38,38,0.4);
+    color: #FCA5A5;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 12px;
+  }
+
+  /* ── PROGRESS BAR ── */
+  .progress-wrap {
+    background: var(--navy-mid);
+    padding: 0;
+    border-bottom: 1px solid rgba(201,168,76,0.2);
+  }
+  .progress-inner {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 24px;
+    display: flex;
+    align-items: stretch;
+  }
+  .step-tab {
+    flex: 1;
+    padding: 14px 8px;
+    text-align: center;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.3s;
+    position: relative;
+  }
+  .step-tab.active { border-bottom-color: var(--gold); }
+  .step-tab.done { border-bottom-color: var(--success); }
+  .step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.4);
+    font-size: 11px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .step-tab.active .step-num {
+    background: var(--gold);
+    color: var(--navy);
+  }
+  .step-tab.done .step-num {
+    background: var(--success);
+    color: white;
+    font-size: 13px;
+  }
+  .step-label {
+    display: block;
+    font-size: 10px;
+    font-weight: 500;
+    color: rgba(255,255,255,0.35);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .step-tab.active .step-label { color: var(--gold-light); }
+  .step-tab.done .step-label { color: rgba(255,255,255,0.6); }
+
+  /* ── FORM BODY ── */
+  .form-body {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  /* ── SECTION ── */
+  .section {
+    display: none;
+    animation: fadeIn 0.4s ease;
+  }
+  .section.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .section-header {
+    padding: 32px 0 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 28px;
+  }
+  .section-tag {
+    display: inline-block;
+    background: var(--gold-pale);
+    color: var(--gold);
+    border: 1px solid var(--gold);
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--navy);
+  }
+  .section-sub {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* ── FIELD GRID ── */
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .field-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .full { grid-column: 1 / -1; }
+
+  /* ── FIELD ── */
+  .field { display: flex; flex-direction: column; }
+  label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--navy);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 7px;
+  }
+  label .req { color: var(--error); margin-left: 2px; }
+  label .opt {
+    font-size: 10px;
+    font-weight: 400;
+    color: var(--text-muted);
+    text-transform: none;
+    letter-spacing: 0;
+    margin-left: 4px;
+  }
+
+  input[type="text"],
+  input[type="number"],
+  input[type="tel"],
+  input[type="email"],
+  input[type="date"],
+  input[type="url"],
+  select,
+  textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--white);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+    appearance: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(201,168,76,0.12);
+  }
+  input.invalid, select.invalid, textarea.invalid {
+    border-color: var(--error);
+    box-shadow: 0 0 0 3px rgba(220,38,38,0.08);
+  }
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236B7280' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 38px;
+    cursor: pointer;
+  }
+  textarea { resize: vertical; min-height: 90px; }
+  .field-hint {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 5px;
+  }
+  .field-error {
+    font-size: 11px;
+    color: var(--error);
+    margin-top: 5px;
+    display: none;
+  }
+  .field-error.show { display: block; }
+
+  /* ── RADIO GROUP ── */
+  .radio-group {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .radio-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 14px;
+    background: var(--white);
+    user-select: none;
+  }
+  .radio-option input { display: none; }
+  .radio-dot {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .radio-option.selected {
+    border-color: var(--gold);
+    background: var(--gold-pale);
+  }
+  .radio-option.selected .radio-dot {
+    border-color: var(--gold);
+    background: var(--gold);
+    box-shadow: inset 0 0 0 3px white;
+  }
+
+  /* ── PHOTO UPLOAD ── */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 36px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: var(--white);
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--gold);
+    background: var(--gold-pale);
+  }
+  .upload-zone input[type="file"] {
+    position: absolute; inset: 0;
+    opacity: 0; cursor: pointer;
+    width: 100%; height: 100%;
+    border: none; background: none; box-shadow: none; padding: 0;
+  }
+  .upload-icon { font-size: 36px; margin-bottom: 10px; }
+  .upload-title {
+    font-weight: 600;
+    color: var(--navy);
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+  .upload-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .photo-thumb {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 2px solid var(--border);
+    background: var(--navy-light);
+  }
+  .photo-thumb img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+  }
+  .photo-thumb .remove-btn {
+    position: absolute;
+    top: 4px; right: 4px;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.7);
+    color: white;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 1;
+  }
+  .photo-thumb .photo-name {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(0,0,0,0.6);
+    color: white;
+    font-size: 9px;
+    padding: 3px 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .file-thumb {
+    aspect-ratio: 1;
+    border-radius: 8px;
+    border: 2px solid var(--border);
+    background: var(--gold-pale);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px;
+    position: relative;
+  }
+  .file-thumb .file-icon { font-size: 24px; }
+  .file-thumb .file-name {
+    font-size: 9px;
+    text-align: center;
+    color: var(--navy);
+    word-break: break-all;
+    max-height: 36px;
+    overflow: hidden;
+  }
+  .file-thumb .remove-btn {
+    position: absolute;
+    top: 4px; right: 4px;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.5);
+    color: white;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .upload-count {
+    font-size: 12px;
+    color: var(--gold);
+    font-weight: 600;
+    margin-top: 8px;
+  }
+
+  /* ── NAVIGATION ── */
+  .nav-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 24px 0 0;
+    margin-top: 32px;
+    border-top: 1px solid var(--border);
+  }
+  .btn {
+    padding: 12px 28px;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1.5px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--navy); color: var(--navy); }
+  .btn-primary {
+    background: var(--navy);
+    color: var(--white);
+  }
+  .btn-primary:hover { background: var(--navy-mid); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(13,27,42,0.3); }
+  .btn-gold {
+    background: linear-gradient(135deg, var(--gold), var(--gold-light));
+    color: var(--navy);
+  }
+  .btn-gold:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(201,168,76,0.4); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+  /* ── SUBMISSION STATE ── */
+  .submit-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(13,27,42,0.92);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .submit-overlay.show { display: flex; }
+  .spinner {
+    width: 56px; height: 56px;
+    border: 4px solid rgba(201,168,76,0.2);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .submit-overlay p {
+    color: white;
+    font-size: 16px;
+    font-weight: 500;
+    text-align: center;
+  }
+  .submit-overlay small { color: rgba(255,255,255,0.5); font-size: 12px; }
+
+  .success-screen {
+    display: none;
+    text-align: center;
+    padding: 60px 24px;
+  }
+  .success-screen.show { display: block; }
+  .success-icon {
+    font-size: 60px;
+    margin-bottom: 16px;
+    animation: bounce 0.6s ease;
+  }
+  @keyframes bounce {
+    0% { transform: scale(0); }
+    60% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+  .success-screen h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 32px;
+    color: var(--navy);
+    margin-bottom: 10px;
+  }
+  .success-screen p { color: var(--text-muted); font-size: 15px; line-height: 1.6; }
+  .success-ref {
+    display: inline-block;
+    margin-top: 20px;
+    background: var(--gold-pale);
+    border: 1px solid var(--gold);
+    padding: 10px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    color: var(--navy);
+    font-size: 14px;
+  }
+
+  /* ── SCRIPT URL BANNER ── */
+  .config-banner {
+    background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+    border: 1px solid #D97706;
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin: 20px 0;
+    font-size: 13px;
+    color: #92400E;
+  }
+  .config-banner strong { display: block; margin-bottom: 4px; font-size: 14px; }
+  .config-banner code {
+    background: rgba(0,0,0,0.1);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 12px;
+    word-break: break-all;
+  }
+
+  @media (max-width: 600px) {
+    .field-grid { grid-template-columns: 1fr; }
+    .field-grid.cols-3 { grid-template-columns: 1fr 1fr; }
+    .header h1 { font-size: 24px; }
+    .step-label { display: none; }
+    .step-tab { padding: 12px 4px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div class="submit-overlay" id="submitOverlay">
+  <div class="spinner"></div>
+  <p>Submitting your property details…</p>
+  <small>Please do not close this window</small>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-icon">🏠</div>
+      <div class="brand-name">Prop<span>Agent</span></div>
+    </div>
+    <h1>Owner Property Registration</h1>
+    <p>Register your property with us — takes about 3 minutes</p>
+    <div class="confidential-badge">🔒 Confidential — Owner Data</div>
+  </div>
+</div>
+
+<!-- PROGRESS STEPS -->
+<div class="progress-wrap">
+  <div class="progress-inner">
+    <div class="step-tab active" onclick="goToStep(0)" id="tab0">
+      <div class="step-num" id="stepnum0">1</div>
+      <span class="step-label">Property</span>
+    </div>
+    <div class="step-tab" onclick="goToStep(1)" id="tab1">
+      <div class="step-num" id="stepnum1">2</div>
+      <span class="step-label">Owner</span>
+    </div>
+    <div class="step-tab" onclick="goToStep(2)" id="tab2">
+      <div class="step-num" id="stepnum2">3</div>
+      <span class="step-label">Tenant</span>
+    </div>
+    <div class="step-tab" onclick="goToStep(3)" id="tab3">
+      <div class="step-num" id="stepnum3">4</div>
+      <span class="step-label">Financials</span>
+    </div>
+    <div class="step-tab" onclick="goToStep(4)" id="tab4">
+      <div class="step-num" id="stepnum4">5</div>
+      <span class="step-label">Photos</span>
+    </div>
+  </div>
+</div>
+
+<!-- FORM BODY -->
+<div class="form-body">
+
+
+
+  <form id="ownerForm" novalidate>
+
+    <!-- ── STEP 1: PROPERTY ── -->
+    <div class="section active" id="section0">
+      <div class="section-header">
+        <div class="section-tag">Step 1 of 5</div>
+        <div class="section-title">Property Details</div>
+        <div class="section-sub">Basic information about the property you want to register</div>
+      </div>
+
+      <div class="field-grid">
+        <div class="field">
+          <label>Property ID <span class="req">*</span></label>
+          <input type="text" id="propId" placeholder="e.g. P0025" required>
+          <div class="field-hint">Assigned by PropAgent. Check your registration letter.</div>
+          <div class="field-error" id="propId-err">Property ID is required</div>
+        </div>
+        <div class="field">
+          <label>Property Type <span class="req">*</span></label>
+          <select id="propType" required>
+            <option value="">— Select Type —</option>
+            <option>1RK</option>
+            <option>1BHK</option>
+            <option>2BHK</option>
+            <option>3BHK</option>
+            <option>4BHK</option>
+            <option>Commercial</option>
+            <option>Plot / Land</option>
+          </select>
+          <div class="field-error" id="propType-err">Please select property type</div>
+        </div>
+        <div class="field full">
+          <label>Society / Building Name <span class="req">*</span></label>
+          <input type="text" id="society" placeholder="e.g. Amanora Park Town, Magarpatta City" required>
+          <div class="field-error" id="society-err">Society name is required</div>
+        </div>
+        <div class="field">
+          <label>Wing <span class="req">*</span></label>
+          <input type="text" id="wing" placeholder="e.g. A, B, C or Tower 1">
+          <div class="field-error" id="wing-err">Wing is required</div>
+        </div>
+        <div class="field">
+          <label>Flat / Unit Number <span class="req">*</span></label>
+          <input type="text" id="flatNo" placeholder="e.g. 304, 12A" required>
+          <div class="field-error" id="flatNo-err">Flat number is required</div>
+        </div>
+        <div class="field">
+          <label>Carpet Area <span class="opt">(sq.ft.)</span> <span class="req">*</span></label>
+          <input type="number" id="carpetArea" placeholder="e.g. 650" min="100" max="10000" required>
+          <div class="field-error" id="carpetArea-err">Please enter a valid area</div>
+        </div>
+        <div class="field full">
+          <label>Location — Google Maps Link <span class="opt">(optional but recommended)</span></label>
+          <input type="url" id="location" placeholder="Paste Google Maps URL of society here">
+          <div class="field-hint">Open Google Maps → search society → share → copy link</div>
+        </div>
+      </div>
+
+      <div class="nav-bar">
+        <div></div>
+        <button type="button" class="btn btn-primary" onclick="nextStep(0)">Next — Owner Info →</button>
+      </div>
+    </div>
+
+    <!-- ── STEP 2: OWNER ── -->
+    <div class="section" id="section1">
+      <div class="section-header">
+        <div class="section-tag">Step 2 of 5</div>
+        <div class="section-title">Owner Information</div>
+        <div class="section-sub">Your personal contact details — kept strictly confidential</div>
+      </div>
+
+      <div class="field-grid">
+        <div class="field full">
+          <label>Owner Full Name <span class="req">*</span></label>
+          <input type="text" id="ownerName" placeholder="Full name as per Aadhaar / PAN" required>
+          <div class="field-error" id="ownerName-err">Owner name is required</div>
+        </div>
+        <div class="field">
+          <label>Mobile Number <span class="req">*</span></label>
+          <input type="tel" id="ownerMobile" placeholder="10-digit mobile number" required maxlength="10">
+          <div class="field-error" id="ownerMobile-err">Enter a valid 10-digit number</div>
+        </div>
+        <div class="field">
+          <label>WhatsApp Number <span class="opt">(if different)</span></label>
+          <input type="tel" id="ownerWhatsapp" placeholder="10-digit WhatsApp number" maxlength="10">
+        </div>
+        <div class="field full">
+          <label>Email Address <span class="opt">(optional)</span></label>
+          <input type="email" id="ownerEmail" placeholder="you@example.com">
+          <div class="field-error" id="ownerEmail-err">Enter a valid email address</div>
+        </div>
+        <div class="field full">
+          <label>Correspondence Address <span class="opt">(optional)</span></label>
+          <textarea id="ownerAddress" placeholder="Your full address for correspondence…"></textarea>
+        </div>
+      </div>
+
+      <div class="nav-bar">
+        <button type="button" class="btn btn-ghost" onclick="prevStep(1)">← Back</button>
+        <button type="button" class="btn btn-primary" onclick="nextStep(1)">Next — Tenant Info →</button>
+      </div>
+    </div>
+
+    <!-- ── STEP 3: TENANT ── -->
+    <div class="section" id="section2">
+      <div class="section-header">
+        <div class="section-tag">Step 3 of 5</div>
+        <div class="section-title">Tenant Information</div>
+        <div class="section-sub">Current rental status of your property</div>
+      </div>
+
+      <div class="field" style="margin-bottom:24px;">
+        <label>Is the property currently rented? <span class="req">*</span></label>
+        <div class="radio-group" id="isRented">
+          <label class="radio-option" onclick="toggleRented('yes')">
+            <input type="radio" name="rented" value="yes">
+            <div class="radio-dot"></div> Yes, currently rented
+          </label>
+          <label class="radio-option" onclick="toggleRented('no')">
+            <input type="radio" name="rented" value="no">
+            <div class="radio-dot"></div> No, vacant
+          </label>
+          <label class="radio-option" onclick="toggleRented('selfuse')">
+            <input type="radio" name="rented" value="selfuse">
+            <div class="radio-dot"></div> Self-occupied
+          </label>
+        </div>
+        <div class="field-error" id="rented-err">Please select current status</div>
+      </div>
+
+      <div id="tenantFields" style="display:none;">
+        <div class="field-grid">
+          <div class="field">
+            <label>Tenant Full Name</label>
+            <input type="text" id="tenantName" placeholder="Tenant's full name">
+          </div>
+          <div class="field">
+            <label>Tenant Mobile</label>
+            <input type="tel" id="tenantMobile" placeholder="10-digit mobile number" maxlength="10">
+          </div>
+          <div class="field">
+            <label>Tenancy Start Date</label>
+            <input type="date" id="tenancyStart">
+          </div>
+          <div class="field">
+            <label>Lease End / Renewal Date</label>
+            <input type="date" id="leaseEnd">
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-bar">
+        <button type="button" class="btn btn-ghost" onclick="prevStep(2)">← Back</button>
+        <button type="button" class="btn btn-primary" onclick="nextStep(2)">Next — Financials →</button>
+      </div>
+    </div>
+
+    <!-- ── STEP 4: FINANCIALS ── -->
+    <div class="section" id="section3">
+      <div class="section-header">
+        <div class="section-tag">Step 4 of 5</div>
+        <div class="section-title">Financial Details</div>
+        <div class="section-sub">Rental pricing — Deposit and Brokerage are auto-calculated</div>
+      </div>
+
+      <div class="field-grid">
+        <div class="field">
+          <label>Monthly Rent <span class="req">*</span> <span class="opt">(₹ INR)</span></label>
+          <input type="number" id="monthlyRent" placeholder="e.g. 25000" min="0" required oninput="calcAuto()">
+          <div class="field-error" id="monthlyRent-err">Monthly rent is required</div>
+        </div>
+        <div class="field">
+          <label>Maintenance Charges <span class="opt">(₹ / month, optional)</span></label>
+          <input type="number" id="maintenance" placeholder="e.g. 2500" min="0">
+        </div>
+        <div class="field">
+          <label>Security Deposit <span class="opt">(₹ — auto-calculated)</span></label>
+          <input type="text" id="deposit" placeholder="Auto = 2× Monthly Rent" readonly style="background:#F9F9F9; color: var(--text-muted);">
+          <div class="field-hint">= 2 × Monthly Rent</div>
+        </div>
+        <div class="field">
+          <label>Brokerage <span class="opt">(₹ — auto-calculated)</span></label>
+          <input type="text" id="brokerage" placeholder="Auto = 1 Month Rent" readonly style="background:#F9F9F9; color: var(--text-muted);">
+          <div class="field-hint">= 1 × Monthly Rent</div>
+        </div>
+        <div class="field">
+          <label>Preferred Rent Date <span class="opt">(optional)</span></label>
+          <select id="rentDate">
+            <option value="">— Select Date —</option>
+            <option>1st of month</option>
+            <option>5th of month</option>
+            <option>10th of month</option>
+            <option>15th of month</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="nav-bar">
+        <button type="button" class="btn btn-ghost" onclick="prevStep(3)">← Back</button>
+        <button type="button" class="btn btn-primary" onclick="nextStep(3)">Next — Upload Photos →</button>
+      </div>
+    </div>
+
+    <!-- ── STEP 5: PHOTOS ── -->
+    <div class="section" id="section4">
+      <div class="section-header">
+        <div class="section-tag">Step 5 of 5</div>
+        <div class="section-title">Property Photos & Documents</div>
+        <div class="section-sub">Upload interior/exterior photos and any relevant documents</div>
+      </div>
+
+      <!-- Photos -->
+      <div class="field" style="margin-bottom: 24px;">
+        <label>Property Photos <span class="req">*</span></label>
+        <div class="upload-zone" id="photoZone">
+          <input type="file" id="photoInput" accept="image/*" multiple onchange="handlePhotos(this)">
+          <div class="upload-icon">📸</div>
+          <div class="upload-title">Click or drag photos here</div>
+          <div class="upload-sub">JPG, PNG, WEBP accepted — up to 10 photos, max 5MB each</div>
+        </div>
+        <div class="photo-grid" id="photoGrid"></div>
+        <div class="upload-count" id="photoCount"></div>
+        <div class="field-error" id="photos-err">Please upload at least 1 photo</div>
+      </div>
+
+      <!-- Floor Plan / Docs -->
+      <div class="field" style="margin-bottom:24px;">
+        <label>Floor Plan / Documents <span class="opt">(optional — PDF or images)</span></label>
+        <div class="upload-zone" id="docZone">
+          <input type="file" id="docInput" accept=".pdf,image/*" multiple onchange="handleDocs(this)">
+          <div class="upload-icon">📄</div>
+          <div class="upload-title">Click or drag documents here</div>
+          <div class="upload-sub">PDF, JPG, PNG accepted — floor plan, NOC, society letter etc.</div>
+        </div>
+        <div class="photo-grid" id="docGrid"></div>
+        <div class="upload-count" id="docCount"></div>
+      </div>
+
+      <!-- Google Drive PDF Link -->
+      <div class="field">
+        <label>Google Drive / PDF Link <span class="opt">(optional)</span></label>
+        <input type="url" id="driveLink" placeholder="Paste Google Drive shareable link of any PDF">
+        <div class="field-hint">Go to Google Drive → upload PDF → right-click → Get link → paste here</div>
+      </div>
+
+      <!-- Additional Notes -->
+      <div class="field" style="margin-top:20px;">
+        <label>Additional Notes <span class="opt">(optional)</span></label>
+        <textarea id="notes" placeholder="Any special instructions, parking details, amenities, restrictions…"></textarea>
+      </div>
+
+      <div class="nav-bar">
+        <button type="button" class="btn btn-ghost" onclick="prevStep(4)">← Back</button>
+        <button type="button" class="btn btn-gold" id="submitBtn" onclick="submitForm()">
+          Submit Registration ✓
+        </button>
+      </div>
+    </div>
+
+  </form>
+
+  <!-- SUCCESS SCREEN -->
+  <div class="success-screen" id="successScreen">
+    <div class="success-icon">✅</div>
+    <h2>Property Registered Successfully!</h2>
+    <p>Thank you. Your property details and photos have been received.<br>Our team will review and reach out within 24–48 hours.</p>
+    <div class="success-ref" id="successRef">Reference: Loading…</div>
+    <br><br>
+    <button class="btn btn-ghost" onclick="location.reload()">Submit Another Property</button>
+  </div>
+
+</div><!-- /form-body -->
+
+<script>
+// ── CONFIG ──────────────────────────────────────
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxo043z1zvYKmiRpuWozEf81Bkeq5-XIeEAmOuZ1ylKf_CrKpUgoLjSEj7XkcC8Bws1/exec';
+// Replace above with your Google Apps Script Web App URL
+// ────────────────────────────────────────────────
+
+let currentStep = 0;
+let selectedPhotos = [];
+let selectedDocs = [];
+let rentedStatus = '';
+
+// ── STEP NAVIGATION ──
+function goToStep(step) {
+  if (step > currentStep) return; // can only go back
+  currentStep = step;
+  updateStepUI();
+}
+
+function nextStep(fromStep) {
+  if (!validateStep(fromStep)) return;
+  currentStep = fromStep + 1;
+  updateStepUI();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function prevStep(fromStep) {
+  currentStep = fromStep - 1;
+  updateStepUI();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateStepUI() {
+  document.querySelectorAll('.section').forEach((s, i) => {
+    s.classList.toggle('active', i === currentStep);
+  });
+  document.querySelectorAll('.step-tab').forEach((t, i) => {
+    t.classList.remove('active', 'done');
+    const num = t.querySelector('.step-num');
+    if (i < currentStep) { t.classList.add('done'); num.textContent = '✓'; }
+    else if (i === currentStep) { t.classList.add('active'); num.textContent = i + 1; }
+    else { num.textContent = i + 1; }
+  });
+}
+
+// ── VALIDATION ──
+function validateStep(step) {
+  let valid = true;
+
+  if (step === 0) {
+    valid = validateField('propId', v => v.trim().length > 0, 'propId-err') && valid;
+    valid = validateField('propType', v => v !== '', 'propType-err') && valid;
+    valid = validateField('society', v => v.trim().length > 0, 'society-err') && valid;
+    valid = validateField('wing', v => v.trim().length > 0, 'wing-err') && valid;
+    valid = validateField('flatNo', v => v.trim().length > 0, 'flatNo-err') && valid;
+    valid = validateField('carpetArea', v => v > 0, 'carpetArea-err') && valid;
+  }
+
+  if (step === 1) {
+    valid = validateField('ownerName', v => v.trim().length >= 2, 'ownerName-err') && valid;
+    valid = validateField('ownerMobile', v => /^[6-9]\d{9}$/.test(v), 'ownerMobile-err') && valid;
+    const email = document.getElementById('ownerEmail').value;
+    if (email && !/\S+@\S+\.\S+/.test(email)) {
+      showErr('ownerEmail-err'); valid = false;
+    } else { hideErr('ownerEmail-err'); }
+  }
+
+  if (step === 2) {
+    if (!rentedStatus) { showErr('rented-err'); valid = false; }
+    else hideErr('rented-err');
+  }
+
+  if (step === 3) {
+    valid = validateField('monthlyRent', v => v > 0, 'monthlyRent-err') && valid;
+  }
+
+  return valid;
+}
+
+function validateField(id, check, errId) {
+  const el = document.getElementById(id);
+  const val = el.value;
+  if (check(val)) {
+    el.classList.remove('invalid'); hideErr(errId); return true;
+  } else {
+    el.classList.add('invalid'); showErr(errId); return false;
+  }
+}
+
+function showErr(id) { document.getElementById(id).classList.add('show'); }
+function hideErr(id) { document.getElementById(id).classList.remove('show'); }
+
+// ── TENANT TOGGLE ──
+function toggleRented(val) {
+  rentedStatus = val;
+  document.querySelectorAll('.radio-option').forEach(o => o.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+  hideErr('rented-err');
+  document.getElementById('tenantFields').style.display = val === 'yes' ? 'block' : 'none';
+}
+
+// ── AUTO CALCULATE ──
+function calcAuto() {
+  const rent = parseFloat(document.getElementById('monthlyRent').value) || 0;
+  document.getElementById('deposit').value  = rent > 0 ? '₹ ' + (rent * 2).toLocaleString('en-IN') : '';
+  document.getElementById('brokerage').value = rent > 0 ? '₹ ' + rent.toLocaleString('en-IN') : '';
+}
+
+// ── PHOTO UPLOAD ──
+function handlePhotos(input) {
+  const files = Array.from(input.files);
+  files.forEach(f => {
+    if (selectedPhotos.length >= 10) return;
+    if (f.size > 5 * 1024 * 1024) { alert(f.name + ' is too large (max 5MB)'); return; }
+    if (selectedPhotos.find(p => p.name === f.name)) return;
+    selectedPhotos.push(f);
+  });
+  renderPhotoGrid();
+  input.value = '';
+}
+
+function handleDocs(input) {
+  const files = Array.from(input.files);
+  files.forEach(f => {
+    if (selectedDocs.length >= 5) return;
+    if (f.size > 10 * 1024 * 1024) { alert(f.name + ' is too large (max 10MB)'); return; }
+    selectedDocs.push(f);
+  });
+  renderDocGrid();
+  input.value = '';
+}
+
+function renderPhotoGrid() {
+  const grid = document.getElementById('photoGrid');
+  const count = document.getElementById('photoCount');
+  grid.innerHTML = '';
+  selectedPhotos.forEach((f, i) => {
+    const thumb = document.createElement('div');
+    thumb.className = 'photo-thumb';
+    const img = document.createElement('img');
+    const reader = new FileReader();
+    reader.onload = e => img.src = e.target.result;
+    reader.readAsDataURL(f);
+    const rm = document.createElement('button');
+    rm.className = 'remove-btn'; rm.textContent = '×';
+    rm.onclick = () => { selectedPhotos.splice(i, 1); renderPhotoGrid(); };
+    const name = document.createElement('div');
+    name.className = 'photo-name'; name.textContent = f.name;
+    thumb.append(img, rm, name);
+    grid.appendChild(thumb);
+  });
+  count.textContent = selectedPhotos.length > 0 ? selectedPhotos.length + ' photo(s) selected' : '';
+  hideErr('photos-err');
+}
+
+function renderDocGrid() {
+  const grid = document.getElementById('docGrid');
+  const count = document.getElementById('docCount');
+  grid.innerHTML = '';
+  selectedDocs.forEach((f, i) => {
+    const thumb = document.createElement('div');
+    thumb.className = 'file-thumb';
+    const icon = document.createElement('div');
+    icon.className = 'file-icon';
+    icon.textContent = f.type === 'application/pdf' ? '📄' : '🖼️';
+    const name = document.createElement('div');
+    name.className = 'file-name'; name.textContent = f.name;
+    const rm = document.createElement('button');
+    rm.className = 'remove-btn'; rm.textContent = '×';
+    rm.onclick = () => { selectedDocs.splice(i, 1); renderDocGrid(); };
+    thumb.append(icon, name, rm);
+    grid.appendChild(thumb);
+  });
+  count.textContent = selectedDocs.length > 0 ? selectedDocs.length + ' document(s) selected' : '';
+}
+
+// ── DRAG AND DROP ──
+['photoZone', 'docZone'].forEach(zoneId => {
+  const zone = document.getElementById(zoneId);
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('drag-over');
+    const files = e.dataTransfer.files;
+    if (zoneId === 'photoZone') { handlePhotos({ files, value: '' }); }
+    else { handleDocs({ files, value: '' }); }
+  });
+});
+
+// ── FILE TO BASE64 ──
+function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res({ name: file.name, type: file.type, data: r.result.split(',')[1] });
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+// ── SUBMIT ──
+async function submitForm() {
+  if (selectedPhotos.length === 0) { showErr('photos-err'); return; }
+
+  document.getElementById('submitOverlay').classList.add('show');
+  document.getElementById('submitBtn').disabled = true;
+
+  try {
+    // Convert files to base64
+    const photos = await Promise.all(selectedPhotos.map(fileToBase64));
+    const docs   = await Promise.all(selectedDocs.map(fileToBase64));
+
+    const rent = parseFloat(document.getElementById('monthlyRent').value) || 0;
+
+    const payload = {
+      propId:       document.getElementById('propId').value.trim(),
+      society:      document.getElementById('society').value.trim(),
+      location:     document.getElementById('location').value.trim(),
+      wing:         document.getElementById('wing').value.trim(),
+      flatNo:       document.getElementById('flatNo').value.trim(),
+      propType:     document.getElementById('propType').value,
+      carpetArea:   document.getElementById('carpetArea').value,
+      ownerName:    document.getElementById('ownerName').value.trim(),
+      ownerMobile:  document.getElementById('ownerMobile').value.trim(),
+      ownerWhatsapp:document.getElementById('ownerWhatsapp').value.trim(),
+      ownerEmail:   document.getElementById('ownerEmail').value.trim(),
+      ownerAddress: document.getElementById('ownerAddress').value.trim(),
+      rentedStatus,
+      tenantName:   document.getElementById('tenantName').value.trim(),
+      tenantMobile: document.getElementById('tenantMobile').value.trim(),
+      tenancyStart: document.getElementById('tenancyStart').value,
+      leaseEnd:     document.getElementById('leaseEnd').value,
+      monthlyRent:  rent,
+      deposit:      rent * 2,
+      brokerage:    rent,
+      maintenance:  document.getElementById('maintenance').value,
+      rentDate:     document.getElementById('rentDate').value,
+      driveLink:    document.getElementById('driveLink').value.trim(),
+      notes:        document.getElementById('notes').value.trim(),
+      photos,
+      docs,
+      timestamp:    new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
+    };
+
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      body: JSON.stringify(payload)
+    });
+
+    // no-cors returns opaque response — we assume success if no network error
+    document.getElementById('submitOverlay').classList.remove('show');
+    document.getElementById('ownerForm').style.display = 'none';
+    document.getElementById('successScreen').classList.add('show');
+    document.getElementById('successRef').textContent =
+      'Reference: ' + payload.propId + ' — ' + payload.ownerName;
+
+  } catch (err) {
+    document.getElementById('submitOverlay').classList.remove('show');
+    document.getElementById('submitBtn').disabled = false;
+    alert('❌ Submission failed: ' + err.message + '\n\nPlease check your internet and try again, or contact PropAgent.');
+  }
+}
+</script>
+</body>
+</html>
